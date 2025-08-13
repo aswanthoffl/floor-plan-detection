@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FloorPlan Analyzer</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>FloorPlan Analyzer</h1>
+    <form id="uploadForm">
+      <div class="form-row">
+        <label for="label">Label</label>
+        <input id="label" name="label" placeholder="e.g., STR" required>
+      </div>
+      <div class="form-row">
+        <label for="file">Floor plan image</label>
+        <input id="file" name="file" type="file" accept="image/*" required>
+      </div>
+      <button type="submit">Analyze</button>
+    </form>
+
+    <div id="results" class="hidden">
+      <div class="counts">
+        <span id="doorCount"></span>
+      </div>
+      <div class="images">
+        <div>
+          <h3>Original</h3>
+          <img id="imgOriginal" alt="Original">
+        </div>
+        <div>
+          <h3>Overlay</h3>
+          <img id="imgOverlay" alt="Overlay">
+        </div>
+      </div>
+      <details>
+        <summary>Raw JSON</summary>
+        <pre id="jsonOut"></pre>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const results = document.getElementById('results');
+    const doorCount = document.getElementById('doorCount');
+    const imgOriginal = document.getElementById('imgOriginal');
+    const imgOverlay = document.getElementById('imgOverlay');
+    const jsonOut = document.getElementById('jsonOut');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      const label = document.getElementById('label').value.trim();
+      const file = document.getElementById('file').files[0];
+      if (!label || !file) return;
+      fd.append('label', label);
+      fd.append('file', file);
+
+      const btn = form.querySelector('button');
+      btn.disabled = true; btn.textContent = 'Running...';
+      try {
+        const res = await fetch('/analyze', { method: 'POST', body: fd });
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        results.classList.remove('hidden');
+        doorCount.textContent = `Door symbols: ${data.door_count}`;
+        imgOriginal.src = data.image_url;
+        imgOverlay.src = data.overlay_url;
+        jsonOut.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        alert(err.message || 'Error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Analyze';
+      }
+    });
+  </script>
+</body>
+</html>
